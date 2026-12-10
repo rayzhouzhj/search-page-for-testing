@@ -77,9 +77,12 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
   const [keywords, setKeywords] = useState("");
   const [articles, setArticles] = useState<Article[]>([]);
   const [status, setStatus] = useState<Status>("loading");
-  const [sentQuery, setSentQuery] = useState<string | null>(null);
-  /** The query as reflected back by the search API (only set while xss is on). */
-  const [echoedQuery, setEchoedQuery] = useState<string | null>(null);
+  /**
+   * What the user searched for, as typed (pre-transformation) — this is
+   * what the UI echoes back. The transformed query that was actually sent
+   * is only visible in the URL and the network requests.
+   */
+  const [displayQuery, setDisplayQuery] = useState<string | null>(null);
   /** null = unknown yet (before mount); true = planted Firefox gate hit. */
   const [blocked, setBlocked] = useState<boolean | null>(null);
 
@@ -100,8 +103,7 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
     const id = ++requestId.current;
     lastAction.current = () => void loadInitial();
     setStatus("loading");
-    setSentQuery(null);
-    setEchoedQuery(null);
+    setDisplayQuery(null);
     setMode("browse");
     setLoadingMore(false);
     setLoadMoreError(false);
@@ -135,8 +137,7 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
       window.history.replaceState(null, "", url);
 
       setStatus("loading");
-      setSentQuery(sent);
-      setEchoedQuery(null);
+      setDisplayQuery(raw);
       setMode("search");
       setLoadingMore(false);
       setLoadMoreError(false);
@@ -149,7 +150,6 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
         });
         if (id !== requestId.current) return;
         setArticles(data.articles);
-        setEchoedQuery(typeof data.query === "string" ? data.query : null);
         setHasMore(false);
         setStatus("ready");
       } catch {
@@ -276,8 +276,7 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
         <>
           <ArticleList
             articles={articles}
-            sentQuery={sentQuery}
-            echoedQuery={echoedQuery}
+            displayQuery={displayQuery}
             xss={flags.xss}
             imageStretch={flags.imageStretch}
             dateContrast={flags.dateContrast}

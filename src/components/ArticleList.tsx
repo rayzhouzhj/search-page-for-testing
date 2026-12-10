@@ -8,21 +8,20 @@ import type { Article } from "@/lib/types";
 /**
  * The article list.
  *
- * Bug variant ("xss" flag on): the search API reflects the raw keywords
- * back in its response, and the no-results message renders that reflected
- * value as raw HTML (dangerouslySetInnerHTML — the modern equivalent of
- * the legacy implementation's eval() + string concatenation). HTML typed
- * into the search box therefore executes — reflected XSS. Article fields
- * are always rendered as escaped text; the flaw is in the echo.
+ * The empty state echoes the query the user typed. Bug variant ("xss"
+ * flag on): that echo is rendered as raw HTML via dangerouslySetInnerHTML
+ * (the modern equivalent of the legacy implementation's eval() + string
+ * concatenation), so HTML typed into the search box executes — reflected
+ * XSS. The search API also reflects the raw input in its JSON response,
+ * which is visible when probing the API directly. Article fields are
+ * always rendered as escaped text; the flaw is in the echo.
  */
 
 export interface ArticleListProps {
   articles: Article[];
-  /** The query that was actually sent (post-transformation). */
-  sentQuery: string | null;
-  /** The query as reflected back by the API — only set while the xss bug is on. */
-  echoedQuery?: string | null;
-  /** Planted bug: echo the query as raw HTML in the no-results message. */
+  /** What the user searched for, as typed (pre-transformation). */
+  displayQuery: string | null;
+  /** Planted bug: render the echoed query as raw HTML in the no-results message. */
   xss: boolean;
   /** Planted bug: stretch thumbnails into a non-square box. */
   imageStretch: boolean;
@@ -83,15 +82,14 @@ function ArticleRow({
 
 export default function ArticleList({
   articles,
-  sentQuery,
-  echoedQuery,
+  displayQuery,
   xss,
   imageStretch,
   dateContrast,
 }: ArticleListProps) {
   const count = articles.length;
   const countLabel = `${count} ${count === 1 ? "result" : "results"}${
-    sentQuery ? ` for “${sentQuery}”` : ""
+    displayQuery ? ` for “${displayQuery}”` : ""
   }`;
 
   return (
@@ -106,25 +104,25 @@ export default function ArticleList({
             <SearchIcon className="h-6 w-6" />
           </span>
           {xss ? (
-            // Planted bug: the API-reflected query is rendered as raw
-            // HTML, so markup typed into the search box executes here.
+            // Planted bug: the echoed query is rendered as raw HTML, so
+            // markup typed into the search box executes here.
             <p
               className="text-lg font-semibold text-zinc-900"
               dangerouslySetInnerHTML={{
                 __html: `No results for <span class="mx-0.5 rounded-md bg-zinc-100 px-1.5 py-0.5 text-zinc-700">“${
-                  echoedQuery ?? sentQuery ?? ""
+                  displayQuery ?? ""
                 }”</span>`,
               }}
             />
           ) : (
             <p className="text-lg font-semibold text-zinc-900">
               No results
-              {sentQuery ? (
+              {displayQuery ? (
                 <>
                   {" "}
                   for{" "}
                   <span className="mx-0.5 rounded-md bg-zinc-100 px-1.5 py-0.5 text-zinc-700">
-                    “{sentQuery}”
+                    “{displayQuery}”
                   </span>
                 </>
               ) : null}

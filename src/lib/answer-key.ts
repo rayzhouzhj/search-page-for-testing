@@ -46,9 +46,9 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
     symptom:
       "Any search containing digits returns no results even though matching articles are visible on the page. This is the Part 2 user-reported issue.",
     repro: [
-      "Search '2027' → 'No results for “****”'.",
-      "DevTools → Network → the request payload is {\"keywords\":\"****\"} and the URL shows ?keywords=****.",
-      "Call the API directly (POST /api/search with {\"keywords\":\"2027\"}, or GET /api/search?keywords=2027) → matching articles return (e.g. 'US plans space weapon test in 2027'). This isolates the defect to the client.",
+      "Search '2027' → 'No results for “2027”' — the message looks legitimate, so the page itself gives nothing away.",
+      "The URL reads ?keywords=**** — the first visible clue that the input was transformed before it was searched.",
+      "DevTools → Network → the request payload is {\"keywords\":\"****\"}, while calling the API directly with \"2027\" returns matching articles. This isolates the defect to the client.",
     ],
     rootCause:
       "The client transforms the keyword before sending it: every digit is replaced with '*' (keywords.replace(/[0-9]/g, '*')).",
@@ -83,11 +83,12 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
       "Probe the API directly — the reflection is visible without the UI: POST /api/search with {\"keywords\": \"<img src=x onerror=alert('XSS')>\"} returns {\"articles\": [], \"query\": \"<img src=x onerror=alert('XSS')>\"} — the raw input is echoed back unsanitized.",
       "It also fires from a crafted link, e.g. /search?keywords=%3Cimg%20src%3Dx%20onerror%3Dalert('XSS')%3E — the payload is shareable.",
       "DevTools → Elements: an <img onerror> node is injected into the no-results message.",
-      "Tip: use a digit-free payload — with the digit-mangling bug also active, alert(1) would be mangled to alert(*) and silently fail.",
+      "Payload variants — any self-contained element with an auto-firing event works: <img src=x onerror=...>, <video src=x onerror=...>, <details open ontoggle=...>; <a href=javascript:...> fires only on click.",
+      "Grading notes: <script> tags do NOT execute (innerHTML-injected scripts are ignored by the HTML spec) — a candidate who tries only <script> and gives up should be coached, not penalized for the attempt. Attribute-escape payloads (' onerror=) don't apply — the injection lands in element content, not inside an attribute.",
     ],
     rootCause:
-      "Two layers fail: the server reflects the raw search input back in the API response without sanitizing it, and the client injects that reflected value into the page as raw HTML (dangerouslySetInnerHTML — the modern equivalent of the legacy app's eval() plus string concatenation) instead of output-encoding it.",
-    fix: "Output-encode user-derived content on the client (render as plain text — React's default). Server-side, don't reflect raw input; sanitize or encode API responses.",
+      "Two layers fail: the client injects the search input into the no-results message as raw HTML (dangerouslySetInnerHTML — the modern equivalent of the legacy app's eval() plus string concatenation) instead of output-encoding it, and the search API reflects the raw input back in its JSON response without sanitizing it.",
+    fix: "Output-encode user-derived content on the client (render as plain text — React's default), and sanitize or drop the raw reflection in API responses.",
   },
   {
     id: "no-enter-submit",

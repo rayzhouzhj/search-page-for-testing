@@ -29,6 +29,10 @@ export const BUG_IDS = [
   "fixed-width",
   /** Server+client: the third infinite-scroll page fails and the page is stuck loading. */
   "infinite-scroll-hang",
+  /** Client: thumbnails are stretched into a non-square box (no aspect-ratio fit). */
+  "image-stretch",
+  /** Client: article timestamps fail WCAG contrast (nearly invisible on white). */
+  "date-contrast",
 ] as const;
 
 export type BugId = (typeof BUG_IDS)[number];
@@ -51,6 +55,14 @@ export const BUG_METADATA: Record<
   "infinite-scroll-hang": {
     label: "Infinite scroll stuck loading",
     layer: "both",
+  },
+  "image-stretch": {
+    label: "Thumbnails stretched out of proportion",
+    layer: "client",
+  },
+  "date-contrast": {
+    label: "Timestamps fail contrast",
+    layer: "client",
   },
 };
 

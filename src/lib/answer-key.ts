@@ -137,6 +137,38 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
       "The server errors on the third page, and the client's load-more path swallows the failure without leaving the loading state — no error handling, no retry.",
     fix: "Surface load-more failures with a retry action and always reset the loading state; fix the server-side 500 and alert on it.",
   },
+  {
+    id: "image-stretch",
+    label: "Article thumbnails are stretched out of proportion",
+    severity: "Medium",
+    layer: "client",
+    requirement: "Design fidelity / visual quality",
+    symptom:
+      "Every thumbnail is horizontally elongated — people and scenes look squashed.",
+    repro: [
+      "Open /search and look at the article thumbnails.",
+      "Expected: square 80×80 crops. Actual: wide, distorted images (DevTools: the img box is 112×80 while the source is square, and object-fit is left at its default 'fill').",
+    ],
+    rootCause:
+      "The thumbnail is forced into a non-square box without object-fit: cover, so the image is stretched to fill the box instead of being cropped.",
+    fix: "Apply object-fit: cover (crop to fit) and keep the box square, or serve correctly sized assets.",
+  },
+  {
+    id: "date-contrast",
+    label: "Timestamps nearly unreadable (contrast failure)",
+    severity: "Medium",
+    layer: "client",
+    requirement: "Accessibility (WCAG)",
+    symptom:
+      "The article dates are almost invisible against the white background — unreadable for low-vision users or in bright ambient light.",
+    repro: [
+      "Open /search — the '10 Dec 2026 - 9:20AM' lines are extremely faint.",
+      "DevTools → inspect a timestamp: the gray on white measures roughly 1.6:1 contrast; WCAG AA requires 4.5:1 for normal text. (The answer-key page itself uses accessible grays for comparison.)",
+    ],
+    rootCause:
+      "The timestamp color token is far too light for 14px text.",
+    fix: "Use a gray with at least 4.5:1 contrast against white (e.g. zinc-500).",
+  },
 ];
 
 export const ACCEPTABLE_EXTRA_FINDINGS: string[] = [

@@ -21,9 +21,23 @@ export interface ArticleListProps {
   sentQuery: string | null;
   /** Planted bug: echo the query as raw HTML in the no-results message. */
   xss: boolean;
+  /** Planted bug: stretch thumbnails into a non-square box. */
+  imageStretch: boolean;
+  /** Planted bug: render timestamps in near-invisible gray. */
+  dateContrast: boolean;
 }
 
-function ArticleRow({ article, index }: { article: Article; index: number }) {
+function ArticleRow({
+  article,
+  index,
+  imageStretch,
+  dateContrast,
+}: {
+  article: Article;
+  index: number;
+  imageStretch: boolean;
+  dateContrast: boolean;
+}) {
   return (
     <li
       className="group flex animate-fade-up items-start gap-5 rounded-xl p-4 transition-colors duration-200 hover:bg-zinc-50 motion-reduce:animate-none"
@@ -36,14 +50,26 @@ function ArticleRow({ article, index }: { article: Article; index: number }) {
         <p className="pb-2 text-sm leading-[21px] text-zinc-600">
           {article.summary}
         </p>
-        <p className="text-sm leading-[21px] text-zinc-400">{article.updated}</p>
+        <p
+          className={`text-sm leading-[21px] ${
+            dateContrast ? "text-zinc-200" : "text-zinc-500"
+          }`}
+        >
+          {article.updated}
+        </p>
       </div>
       <img
         src={article.image}
         alt={article.title}
         width={80}
         height={80}
-        className="h-20 w-20 shrink-0 rounded-lg object-cover ring-1 ring-black/5 transition-shadow duration-200 group-hover:shadow-md"
+        className={
+          imageStretch
+            ? // Planted bug: non-square box with default object-fit (fill) —
+              // the image is stretched out of proportion instead of cropped.
+              "h-20 w-28 shrink-0 rounded-lg"
+            : "h-20 w-20 shrink-0 rounded-lg object-cover ring-1 ring-black/5 transition-shadow duration-200 group-hover:shadow-md"
+        }
         onError={(event) => {
           event.currentTarget.src = "/images/article-placeholder.svg";
         }}
@@ -52,7 +78,13 @@ function ArticleRow({ article, index }: { article: Article; index: number }) {
   );
 }
 
-export default function ArticleList({ articles, sentQuery, xss }: ArticleListProps) {
+export default function ArticleList({
+  articles,
+  sentQuery,
+  xss,
+  imageStretch,
+  dateContrast,
+}: ArticleListProps) {
   const count = articles.length;
   const countLabel = `${count} ${count === 1 ? "result" : "results"}${
     sentQuery ? ` for “${sentQuery}”` : ""
@@ -99,7 +131,13 @@ export default function ArticleList({ articles, sentQuery, xss }: ArticleListPro
       ) : (
         <ul className="divide-y divide-zinc-100">
           {articles.map((article, index) => (
-            <ArticleRow key={article.title} article={article} index={index} />
+            <ArticleRow
+              key={article.title}
+              article={article}
+              index={index}
+              imageStretch={imageStretch}
+              dateContrast={dateContrast}
+            />
           ))}
         </ul>
       )}

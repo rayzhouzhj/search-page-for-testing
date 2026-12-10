@@ -26,6 +26,8 @@ export default function SearchPage() {
         noEnterSubmit: flags["no-enter-submit"],
         fixedWidth: flags["fixed-width"],
         infiniteScrollHang: flags["infinite-scroll-hang"],
+        imageStretch: flags["image-stretch"],
+        dateContrast: flags["date-contrast"],
       }}
     />
   );

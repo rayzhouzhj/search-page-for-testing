@@ -19,6 +19,10 @@ export interface SearchBugFlags {
   fixedWidth: boolean;
   /** Planted bug: the third infinite-scroll page fails and the page is stuck loading. */
   infiniteScrollHang: boolean;
+  /** Planted bug: thumbnails are stretched into a non-square box. */
+  imageStretch: boolean;
+  /** Planted bug: timestamps are nearly invisible (WCAG contrast fail). */
+  dateContrast: boolean;
 }
 
 type Status = "loading" | "ready" | "error";
@@ -265,7 +269,13 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
         </div>
       ) : (
         <>
-          <ArticleList articles={articles} sentQuery={sentQuery} xss={flags.xss} />
+          <ArticleList
+            articles={articles}
+            sentQuery={sentQuery}
+            xss={flags.xss}
+            imageStretch={flags.imageStretch}
+            dateContrast={flags.dateContrast}
+          />
 
           {showLoadMoreUi && hasMore && (
             <div ref={sentinelRef} aria-hidden="true" className="h-px" />

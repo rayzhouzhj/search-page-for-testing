@@ -49,7 +49,7 @@ questions, troubleshoots, and writes a bug report.
 
 ## Planted bugs & feature flags
 
-Seven bugs are planted, mirroring the original app's intentional defects:
+Nine bugs are planted, mirroring the original app's intentional defects:
 
 | Flag | Layer | Effect | Severity |
 | --- | --- | --- | --- |
@@ -60,6 +60,8 @@ Seven bugs are planted, mirroring the original app's intentional defects:
 | `no-enter-submit` | client | Pressing Enter in the search box does not submit | Medium |
 | `fixed-width` | client | Container has a `min-width`, breaking small screens | High |
 | `infinite-scroll-hang` | both | Third batch of infinite-scrolled articles fails (500) and the page is stuck in the loading state | High |
+| `image-stretch` | client | Thumbnails stretched into a non-square box (distorted) | Medium |
+| `date-contrast` | client | Timestamps nearly invisible — WCAG AA contrast failure | Medium |
 
 Configure them with `BUG_FLAGS`:
 

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ArticleList from "@/components/ArticleList";
 import SearchBar from "@/components/SearchBar";
-import type { Article, ArticlesResponse } from "@/lib/types";
+import type { Article, ArticlesPage, ArticlesResponse } from "@/lib/types";
 
 /** Client-side bug switches, resolved on the server for every request. */
 export interface SearchBugFlags {
@@ -17,9 +17,14 @@ export interface SearchBugFlags {
   noEnterSubmit: boolean;
   /** Planted bug: container has a min-width, breaking small viewports. */
   fixedWidth: boolean;
+  /** Planted bug: the third infinite-scroll page fails and the page is stuck loading. */
+  infiniteScrollHang: boolean;
 }
 
 type Status = "loading" | "ready" | "error";
+type Mode = "browse" | "search";
+
+const PAGE_SIZE = 10;
 
 async function fetchJson<T>(input: string, init?: RequestInit): Promise<T> {
   const response = await fetch(input, init);
@@ -72,20 +77,35 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
   /** null = unknown yet (before mount); true = planted Firefox gate hit. */
   const [blocked, setBlocked] = useState<boolean | null>(null);
 
+  /** Infinite scroll state (browse mode only). */
+  const [mode, setMode] = useState<Mode>("browse");
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+
   /** Monotonic id so stale responses never overwrite newer ones. */
   const requestId = useRef(0);
   /** Last data action, for the error banner's retry button. */
   const lastAction = useRef<() => void>(() => {});
 
-  const loadAll = useCallback(async () => {
+  const loadInitial = useCallback(async () => {
     const id = ++requestId.current;
-    lastAction.current = () => void loadAll();
+    lastAction.current = () => void loadInitial();
     setStatus("loading");
     setSentQuery(null);
+    setMode("browse");
+    setLoadingMore(false);
+    setLoadMoreError(false);
     try {
-      const data = await fetchJson<ArticlesResponse>("/api/articles");
+      const data = await fetchJson<ArticlesPage>(
+        `/api/articles?page=1&limit=${PAGE_SIZE}`,
+      );
       if (id !== requestId.current) return;
       setArticles(data.articles);
+      setPage(1);
+      setHasMore(data.hasMore);
       setStatus("ready");
     } catch {
       if (id !== requestId.current) return;
@@ -109,7 +129,11 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
 
       setStatus("loading");
       setSentQuery(sent);
+      setMode("search");
+      setLoadingMore(false);
+      setLoadMoreError(false);
       try {
+        // Search results are returned in full — no pagination.
         const data = await fetchJson<ArticlesResponse>("/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -117,6 +141,7 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
         });
         if (id !== requestId.current) return;
         setArticles(data.articles);
+        setHasMore(false);
         setStatus("ready");
       } catch {
         if (id !== requestId.current) return;
@@ -125,6 +150,60 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
     },
     [flags.digitMangling],
   );
+
+  const loadMore = useCallback(async () => {
+    if (mode !== "browse" || !hasMore || loadingMore) return;
+    const id = ++requestId.current;
+    setLoadingMore(true);
+    try {
+      const data = await fetchJson<ArticlesPage>(
+        `/api/articles?page=${page + 1}&limit=${PAGE_SIZE}`,
+      );
+      if (id !== requestId.current) return;
+      setArticles((previous) => [...previous, ...data.articles]);
+      setPage(data.page);
+      setHasMore(data.hasMore);
+      setLoadingMore(false);
+    } catch {
+      if (id !== requestId.current) return;
+      // Planted bug: the failure is swallowed and the page stays stuck in
+      // the loading state — no error message, no retry, spinner forever.
+      if (flags.infiniteScrollHang) return;
+      // Correct behavior: leave the loading state and offer a retry.
+      setLoadingMore(false);
+      setLoadMoreError(true);
+    }
+  }, [mode, hasMore, loadingMore, page, flags.infiniteScrollHang]);
+
+  // Keep a ref so the IntersectionObserver always calls the latest loadMore.
+  const loadMoreRef = useRef(loadMore);
+  useEffect(() => {
+    loadMoreRef.current = loadMore;
+  }, [loadMore]);
+
+  const retryLoadMore = useCallback(() => {
+    setLoadMoreError(false);
+    setRetryTick((tick) => tick + 1);
+  }, []);
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  // Infinite scroll: fetch the next page when the sentinel enters view.
+  useEffect(() => {
+    if (blocked !== false) return;
+    if (mode !== "browse" || !hasMore) return;
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMoreRef.current();
+      },
+      { rootMargin: "400px" },
+    );
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [blocked, mode, hasMore, retryTick]);
 
   useEffect(() => {
     // Planted bug: silently gate ALL data access behind a user-agent sniff.
@@ -139,9 +218,9 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
     if (urlKeywords && urlKeywords.trim()) {
       void runSearch(urlKeywords);
     } else {
-      void loadAll();
+      void loadInitial();
     }
-  }, [flags.firefoxBlock, runSearch, loadAll]);
+  }, [flags.firefoxBlock, runSearch, loadInitial]);
 
   const onSearch = useCallback(() => {
     if (blocked) return; // part of the Firefox gate bug
@@ -151,6 +230,8 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
   const containerClass = `mx-auto w-full max-w-[720px] px-4 pb-20 pt-[100px] ${
     flags.fixedWidth ? "min-w-[466px]" : ""
   }`;
+
+  const showLoadMoreUi = status === "ready" && mode === "browse";
 
   return (
     <main className={containerClass}>
@@ -183,7 +264,52 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
           </button>
         </div>
       ) : (
-        <ArticleList articles={articles} sentQuery={sentQuery} xss={flags.xss} />
+        <>
+          <ArticleList articles={articles} sentQuery={sentQuery} xss={flags.xss} />
+
+          {showLoadMoreUi && hasMore && (
+            <div ref={sentinelRef} aria-hidden="true" className="h-px" />
+          )}
+
+          {showLoadMoreUi && loadingMore && (
+            <footer
+              role="status"
+              className="flex items-center justify-center gap-3 py-8 text-sm text-zinc-500"
+            >
+              <span
+                aria-hidden="true"
+                className="h-5 w-5 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-600"
+              />
+              Loading more articles…
+            </footer>
+          )}
+
+          {showLoadMoreUi && loadMoreError && (
+            <footer
+              role="alert"
+              className="flex flex-col items-center gap-3 py-8 text-center"
+            >
+              <p className="text-sm text-red-700">
+                Failed to load more articles.
+              </p>
+              <button
+                type="button"
+                onClick={retryLoadMore}
+                className="rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-50"
+              >
+                Try again
+              </button>
+            </footer>
+          )}
+
+          {showLoadMoreUi && !hasMore && !loadingMore && !loadMoreError && (
+            <footer className="flex items-center justify-center gap-3 py-8 text-sm text-zinc-400">
+              <span aria-hidden="true" className="h-px w-8 bg-zinc-200" />
+              You&rsquo;ve reached the end
+              <span aria-hidden="true" className="h-px w-8 bg-zinc-200" />
+            </footer>
+          )}
+        </>
       )}
     </main>
   );

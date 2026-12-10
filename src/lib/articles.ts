@@ -1,5 +1,5 @@
 import articlesJson from "@/data/articles.json";
-import type { Article } from "@/lib/types";
+import type { Article, ArticlesPage } from "@/lib/types";
 
 /**
  * In-memory article repository.
@@ -15,6 +15,18 @@ const ALL_ARTICLES = articlesJson.articles as Article[];
 /** All articles, in data order. */
 export function getArticles(): Article[] {
   return ALL_ARTICLES;
+}
+
+/** One page of the article feed, for the infinite scroll on /search. */
+export function getArticlesPage(page: number, limit: number): ArticlesPage {
+  const total = ALL_ARTICLES.length;
+  const start = (page - 1) * limit;
+  return {
+    articles: ALL_ARTICLES.slice(start, start + limit),
+    page,
+    total,
+    hasMore: start + limit < total,
+  };
 }
 
 export interface SearchOptions {

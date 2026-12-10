@@ -14,3 +14,11 @@ export interface Article {
 export interface ArticlesResponse {
   articles: Article[];
 }
+
+/** Paginated response of GET /api/articles?page=N&limit=M. */
+export interface ArticlesPage {
+  articles: Article[];
+  page: number;
+  total: number;
+  hasMore: boolean;
+}

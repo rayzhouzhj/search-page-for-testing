@@ -25,6 +25,7 @@ export default function SearchPage() {
         xss: flags.xss,
         noEnterSubmit: flags["no-enter-submit"],
         fixedWidth: flags["fixed-width"],
+        infiniteScrollHang: flags["infinite-scroll-hang"],
       }}
     />
   );

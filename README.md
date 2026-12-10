@@ -34,7 +34,7 @@ npm run dev
 | `/` | Candidate instructions (introduction, requirements, Part 1 / Part 2) |
 | `/search` | The search page under test |
 | `/answer-key?key=<ADMIN_TOKEN>` | Interviewer-only answer key |
-| `/api/articles` | All articles (`{ "articles": [...] }`) |
+| `/api/articles` | Article feed. `?page=N&limit=M` → one page (`{ articles, page, total, hasMore }`); no params → all articles |
 | `/api/search` | `POST` body `{ "keywords": "..." }` or `GET ?keywords=...` |
 | `/api/admin/flags` | `GET` current flags / `POST` runtime overrides (auth required) |
 
@@ -49,7 +49,7 @@ questions, troubleshoots, and writes a bug report.
 
 ## Planted bugs & feature flags
 
-Six bugs are planted, mirroring the original app's intentional defects:
+Seven bugs are planted, mirroring the original app's intentional defects:
 
 | Flag | Layer | Effect | Severity |
 | --- | --- | --- | --- |
@@ -59,6 +59,7 @@ Six bugs are planted, mirroring the original app's intentional defects:
 | `xss` | client | No-results message echoes the query as raw HTML (reflected XSS) | Critical |
 | `no-enter-submit` | client | Pressing Enter in the search box does not submit | Medium |
 | `fixed-width` | client | Container has a `min-width`, breaking small screens | High |
+| `infinite-scroll-hang` | both | Third batch of infinite-scrolled articles fails (500) and the page is stuck in the loading state | High |
 
 Configure them with `BUG_FLAGS`:
 
@@ -135,6 +136,13 @@ src/
   The `xss` flaw is deliberately quiet: nothing fires during normal use,
   only when someone deliberately types an HTML payload into the search box
   (the classic input-sanitization probe).
+- The search page uses infinite scroll (10 articles per batch, powered by
+  `?page=&limit=` on /api/articles). With `infinite-scroll-hang` off it
+  works flawlessly to the end of the feed; with it on, the third batch
+  fails and the page is stuck loading — see the answer key.
+- Article data is refreshed from scmp.com/live; the search anchors used in
+  the answer key are "2027" (digits), "supremacy" (summary-only phrase),
+  and "Olympic" / "Dune" (title terms).
 - The original `data/users.json` (plaintext credentials for a commented-out
   Basic-auth experiment) was removed.
 

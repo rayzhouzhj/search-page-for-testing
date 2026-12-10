@@ -27,6 +27,8 @@ export const BUG_IDS = [
   "no-enter-submit",
   /** Client: layout has a min-width and breaks on small viewports. */
   "fixed-width",
+  /** Server+client: the third infinite-scroll page fails and the page is stuck loading. */
+  "infinite-scroll-hang",
 ] as const;
 
 export type BugId = (typeof BUG_IDS)[number];
@@ -46,6 +48,10 @@ export const BUG_METADATA: Record<
   },
   "no-enter-submit": { label: "Enter key does not submit", layer: "client" },
   "fixed-width": { label: "Fixed-width layout", layer: "client" },
+  "infinite-scroll-hang": {
+    label: "Infinite scroll stuck loading",
+    layer: "both",
+  },
 };
 
 function parseEnvFlags(raw: string | undefined): BugFlags {

@@ -46,9 +46,9 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
     symptom:
       "Any search containing digits returns no results even though matching articles are visible on the page. This is the Part 2 user-reported issue.",
     repro: [
-      "Search '2026' → 'No results for “****”'.",
+      "Search '2027' → 'No results for “****”'.",
       "DevTools → Network → the request payload is {\"keywords\":\"****\"} and the URL shows ?keywords=****.",
-      "Call the API directly (POST /api/search with {\"keywords\":\"2026\"}, or GET /api/search?keywords=2026) → all articles return. This isolates the defect to the client.",
+      "Call the API directly (POST /api/search with {\"keywords\":\"2027\"}, or GET /api/search?keywords=2027) → matching articles return (e.g. 'US plans space weapon test in 2027'). This isolates the defect to the client.",
     ],
     rootCause:
       "The client transforms the keyword before sending it: every digit is replaced with '*' (keywords.replace(/[0-9]/g, '*')).",
@@ -62,9 +62,9 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
     requirement: "User should be able to search by article title or summary",
     symptom: "Keywords that appear only in article summaries return no results.",
     repro: [
-      "Search 'ranking points' — the phrase appears in the Serena Williams summary but not in any title → no results.",
-      "Search 'Wimbledon' — appears in a title → 1 result.",
-      "GET /api/search?keywords=ranking%20points confirms the server-side behavior.",
+      "Search 'supremacy' — the phrase appears in the fencing coach article's summary but not in any title → no results.",
+      "Search 'Olympic' — appears in a title → 1 result.",
+      "GET /api/search?keywords=supremacy confirms the server-side behavior.",
     ],
     rootCause:
       "The server-side filter matches article.title only; the summary is never searched.",
@@ -119,6 +119,24 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
       "The page container has a fixed min-width (466px in the legacy CSS), so it cannot shrink on phones.",
     fix: "Use a fluid, responsive container (max-width + relative units) with no min-width.",
   },
+  {
+    id: "infinite-scroll-hang",
+    label: "Infinite scroll gets stuck and never loads more",
+    severity: "High",
+    layer: "both",
+    requirement: "Functional / resilience",
+    symptom:
+      "Scrolling to load the third batch of articles leaves the page stuck on the loading indicator forever, with no error message and no way to retry.",
+    repro: [
+      "Open /search — the first 10 articles load.",
+      "Scroll to the bottom — 10 more articles load successfully.",
+      "Scroll to the bottom again — 'Loading more articles…' spins forever.",
+      "DevTools → Network: the request for page 3 fails with HTTP 500. Nothing is shown to the user; only a full page reload recovers.",
+    ],
+    rootCause:
+      "The server errors on the third page, and the client's load-more path swallows the failure without leaving the loading state — no error handling, no retry.",
+    fix: "Surface load-more failures with a retry action and always reset the loading state; fix the server-side 500 and alert on it.",
+  },
 ];
 
 export const ACCEPTABLE_EXTRA_FINDINGS: string[] = [
@@ -130,15 +148,15 @@ export const ACCEPTABLE_EXTRA_FINDINGS: string[] = [
 
 export const PM_SCRIPT = {
   opener:
-    "Hi, thanks for looking into this. A reader wrote in: 'When I search 2026 on your site I get no results, but your homepage is full of 2026 stories. Search works fine for other words though. I'm using Chrome on Windows.'",
+    "Hi, thanks for looking into this. A reader wrote in: 'When I search 2027 on your site I get no results, but your page is full of 2027 stories. Search works fine for other words though. I'm using Chrome on Windows.'",
   facts: [
-    { q: "Exact keywords?", a: "'2026'. Also 'Milan-Cortina 2026' fails. 'Wimbledon' works." },
+    { q: "Exact keywords?", a: "'2027'. Also 'HK$90m' fails. 'Dune' works." },
     { q: "Which browser/OS?", a: "Chrome (latest) on Windows — but it happens in every browser they tried." },
     { q: "Since when?", a: "Started after the most recent release; before that search worked." },
     { q: "Does refreshing help?", a: "No, it fails every time." },
   ],
   expected:
-    "The candidate asks clarifying questions, reproduces with '2026', checks the network payload ({\"keywords\":\"****\"}), calls the API directly to isolate the defect to the client, articulates the root cause, and writes a report with severity, environment, expected vs actual, evidence, and a suggested fix.",
+    "The candidate asks clarifying questions, reproduces with '2027', checks the network payload ({\"keywords\":\"****\"}), calls the API directly to isolate the defect to the client, articulates the root cause, and writes a report with severity, environment, expected vs actual, evidence, and a suggested fix.",
 };
 
 export const RUBRIC: { area: string; lookFor: string }[] = [

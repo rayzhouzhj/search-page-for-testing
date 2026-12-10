@@ -72,21 +72,22 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
   },
   {
     id: "xss",
-    label: "Reflected XSS — search keywords echoed as raw HTML",
+    label: "Reflected XSS — API echoes search input, client renders it raw",
     severity: "Critical",
-    layer: "client",
+    layer: "both",
     requirement: "Security / input handling",
     symptom:
       "HTML typed into the search box executes when the no-results message renders the query back. Nothing fires during normal use.",
     repro: [
       "In the search box type <img src=x onerror=alert('XSS')> and click the search button → the alert fires.",
+      "Probe the API directly — the reflection is visible without the UI: POST /api/search with {\"keywords\": \"<img src=x onerror=alert('XSS')>\"} returns {\"articles\": [], \"query\": \"<img src=x onerror=alert('XSS')>\"} — the raw input is echoed back unsanitized.",
       "It also fires from a crafted link, e.g. /search?keywords=%3Cimg%20src%3Dx%20onerror%3Dalert('XSS')%3E — the payload is shareable.",
       "DevTools → Elements: an <img onerror> node is injected into the no-results message.",
       "Tip: use a digit-free payload — with the digit-mangling bug also active, alert(1) would be mangled to alert(*) and silently fail.",
     ],
     rootCause:
-      "The no-results message echoes the query via raw HTML injection (dangerouslySetInnerHTML — the modern equivalent of the legacy app's eval() plus string concatenation) instead of output-encoding it.",
-    fix: "Render user-derived content as plain text (default output encoding). Never use eval or raw-HTML injection with input data.",
+      "Two layers fail: the server reflects the raw search input back in the API response without sanitizing it, and the client injects that reflected value into the page as raw HTML (dangerouslySetInnerHTML — the modern equivalent of the legacy app's eval() plus string concatenation) instead of output-encoding it.",
+    fix: "Output-encode user-derived content on the client (render as plain text — React's default). Server-side, don't reflect raw input; sanitize or encode API responses.",
   },
   {
     id: "no-enter-submit",

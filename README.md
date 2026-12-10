@@ -56,7 +56,7 @@ Nine bugs are planted, mirroring the original app's intentional defects:
 | `firefox-block` | client | Article loading and search silently do nothing in Firefox | Critical |
 | `digit-mangling` | client | Digits in keywords are replaced with `*` before the search request | Critical |
 | `title-only` | server | Search matches the title only, ignoring the summary | High |
-| `xss` | client | No-results message echoes the query as raw HTML (reflected XSS) | Critical |
+| `xss` | both | API echoes the raw search input; the no-results message renders it as raw HTML (reflected XSS) | Critical |
 | `no-enter-submit` | client | Pressing Enter in the search box does not submit | Medium |
 | `fixed-width` | client | Container has a `min-width`, breaking small screens | High |
 | `infinite-scroll-hang` | both | Third batch of infinite-scrolled articles fails (500) and the page is stuck in the loading state | High |
@@ -136,8 +136,9 @@ src/
   articulation.
 - `title-only` never ships to the client — it only affects API responses.
   The `xss` flaw is deliberately quiet: nothing fires during normal use,
-  only when someone deliberately types an HTML payload into the search box
-  (the classic input-sanitization probe).
+  only when someone deliberately probes the search box or the API (the
+  classic input-sanitization probe — e.g. POST /api/search echoes the raw
+  input back in its JSON response while the flag is on).
 - The search page uses infinite scroll (10 articles per batch, powered by
   `?page=&limit=` on /api/articles). With `infinite-scroll-hang` off it
   works flawlessly to the end of the feed; with it on, the third batch

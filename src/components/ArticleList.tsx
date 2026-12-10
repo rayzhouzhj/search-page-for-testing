@@ -8,17 +8,20 @@ import type { Article } from "@/lib/types";
 /**
  * The article list.
  *
- * Bug variant ("xss" flag on): the no-results message echoes the search
- * query back as raw HTML (dangerouslySetInnerHTML — the modern equivalent
- * of the legacy implementation's eval() + string concatenation). HTML
- * typed into the search box therefore executes — reflected XSS. Article
- * fields are always rendered as escaped text; the flaw is in the echo.
+ * Bug variant ("xss" flag on): the search API reflects the raw keywords
+ * back in its response, and the no-results message renders that reflected
+ * value as raw HTML (dangerouslySetInnerHTML — the modern equivalent of
+ * the legacy implementation's eval() + string concatenation). HTML typed
+ * into the search box therefore executes — reflected XSS. Article fields
+ * are always rendered as escaped text; the flaw is in the echo.
  */
 
 export interface ArticleListProps {
   articles: Article[];
   /** The query that was actually sent (post-transformation). */
   sentQuery: string | null;
+  /** The query as reflected back by the API — only set while the xss bug is on. */
+  echoedQuery?: string | null;
   /** Planted bug: echo the query as raw HTML in the no-results message. */
   xss: boolean;
   /** Planted bug: stretch thumbnails into a non-square box. */
@@ -81,6 +84,7 @@ function ArticleRow({
 export default function ArticleList({
   articles,
   sentQuery,
+  echoedQuery,
   xss,
   imageStretch,
   dateContrast,
@@ -102,12 +106,14 @@ export default function ArticleList({
             <SearchIcon className="h-6 w-6" />
           </span>
           {xss ? (
-            // Planted bug: the query is echoed as raw HTML, so markup
-            // typed into the search box executes here.
+            // Planted bug: the API-reflected query is rendered as raw
+            // HTML, so markup typed into the search box executes here.
             <p
               className="text-lg font-semibold text-zinc-900"
               dangerouslySetInnerHTML={{
-                __html: `No results for <span class="mx-0.5 rounded-md bg-zinc-100 px-1.5 py-0.5 text-zinc-700">“${sentQuery}”</span>`,
+                __html: `No results for <span class="mx-0.5 rounded-md bg-zinc-100 px-1.5 py-0.5 text-zinc-700">“${
+                  echoedQuery ?? sentQuery ?? ""
+                }”</span>`,
               }}
             />
           ) : (

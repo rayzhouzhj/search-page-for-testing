@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import ArticleList from "@/components/ArticleList";
 import SearchBar from "@/components/SearchBar";
-import type { Article, ArticlesPage, ArticlesResponse } from "@/lib/types";
+import type { Article, ArticlesPage, SearchResponse } from "@/lib/types";
 
 /** Client-side bug switches, resolved on the server for every request. */
 export interface SearchBugFlags {
@@ -11,7 +11,7 @@ export interface SearchBugFlags {
   firefoxBlock: boolean;
   /** Planted bug: digits in keywords are replaced with '*' before sending. */
   digitMangling: boolean;
-  /** Planted bug: the no-results message echoes the query as raw HTML (reflected XSS). */
+  /** Planted bug: the API echoes the query and the client renders it raw (reflected XSS). */
   xss: boolean;
   /** Planted bug: the search bar has no form, so Enter does not submit. */
   noEnterSubmit: boolean;
@@ -78,6 +78,8 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
   const [articles, setArticles] = useState<Article[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const [sentQuery, setSentQuery] = useState<string | null>(null);
+  /** The query as reflected back by the search API (only set while xss is on). */
+  const [echoedQuery, setEchoedQuery] = useState<string | null>(null);
   /** null = unknown yet (before mount); true = planted Firefox gate hit. */
   const [blocked, setBlocked] = useState<boolean | null>(null);
 
@@ -99,6 +101,7 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
     lastAction.current = () => void loadInitial();
     setStatus("loading");
     setSentQuery(null);
+    setEchoedQuery(null);
     setMode("browse");
     setLoadingMore(false);
     setLoadMoreError(false);
@@ -133,18 +136,20 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
 
       setStatus("loading");
       setSentQuery(sent);
+      setEchoedQuery(null);
       setMode("search");
       setLoadingMore(false);
       setLoadMoreError(false);
       try {
         // Search results are returned in full — no pagination.
-        const data = await fetchJson<ArticlesResponse>("/api/search", {
+        const data = await fetchJson<SearchResponse>("/api/search", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ keywords: sent }),
         });
         if (id !== requestId.current) return;
         setArticles(data.articles);
+        setEchoedQuery(typeof data.query === "string" ? data.query : null);
         setHasMore(false);
         setStatus("ready");
       } catch {
@@ -272,6 +277,7 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
           <ArticleList
             articles={articles}
             sentQuery={sentQuery}
+            echoedQuery={echoedQuery}
             xss={flags.xss}
             imageStretch={flags.imageStretch}
             dateContrast={flags.dateContrast}

@@ -10,9 +10,18 @@ export interface Article {
   image: string;
 }
 
-/** Response shape of /api/articles and /api/search. */
+/** Response shape of /api/articles. */
 export interface ArticlesResponse {
   articles: Article[];
+}
+
+/** Response shape of /api/search. */
+export interface SearchResponse extends ArticlesResponse {
+  /**
+   * Only present while the planted xss flag is on: the raw keywords
+   * reflected back to the client, unsanitized.
+   */
+  query?: string;
 }
 
 /** Paginated response of GET /api/articles?page=N&limit=M. */

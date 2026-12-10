@@ -1,16 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchArticles } from "@/lib/articles";
 import { getBugFlags } from "@/lib/bug-flags";
+import type { SearchResponse } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
 function search(keywords: string) {
   const flags = getBugFlags();
-  return NextResponse.json({
+  const response: SearchResponse = {
     articles: searchArticles(keywords, {
       titleOnly: flags["title-only"],
     }),
-  });
+  };
+
+  // Planted bug: the raw search input is reflected back to the client
+  // unsanitized. Combined with the client's raw rendering of this field
+  // (see ArticleList), crafted input executes — reflected XSS.
+  if (flags.xss) {
+    response.query = keywords;
+  }
+
+  return NextResponse.json(response);
 }
 
 /**

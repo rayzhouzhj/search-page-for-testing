@@ -21,7 +21,7 @@ export const BUG_IDS = [
   "digit-mangling",
   /** Server: search matches the title only, ignoring the summary. */
   "title-only",
-  /** Client: the no-results message echoes the query as raw HTML (reflected XSS). */
+  /** Server+client: the API echoes the raw input and the client renders it raw (reflected XSS). */
   "xss",
   /** Client: pressing Enter in the search box does not submit. */
   "no-enter-submit",
@@ -47,8 +47,8 @@ export const BUG_METADATA: Record<
   "digit-mangling": { label: "Digits replaced with asterisks", layer: "client" },
   "title-only": { label: "Summary excluded from search", layer: "server" },
   xss: {
-    label: "Search query echoed as raw HTML",
-    layer: "client",
+    label: "API-reflected search input rendered raw",
+    layer: "both",
   },
   "no-enter-submit": { label: "Enter key does not submit", layer: "client" },
   "fixed-width": { label: "Fixed-width layout", layer: "client" },

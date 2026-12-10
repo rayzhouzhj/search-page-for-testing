@@ -72,19 +72,21 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
   },
   {
     id: "xss",
-    label: "Raw HTML rendering — stored XSS",
+    label: "Reflected XSS — search keywords echoed as raw HTML",
     severity: "Critical",
-    layer: "both",
-    requirement: "Security / data integrity",
+    layer: "client",
+    requirement: "Security / input handling",
     symptom:
-      "Markup planted in article data executes in the browser when rendered.",
+      "HTML typed into the search box executes when the no-results message renders the query back. Nothing fires during normal use.",
     repro: [
-      "Open /search with this flag on → alert('XSS') fires on page load (payload planted in the 'how to watch the Milan-Cortina 2026 Games' article summary).",
-      "Inspect the DOM: an <img src=\"x\" onerror=\"alert('XSS')\"> node was injected.",
+      "In the search box type <img src=x onerror=alert('XSS')> and click the search button → the alert fires.",
+      "It also fires from a crafted link, e.g. /search?keywords=%3Cimg%20src%3Dx%20onerror%3Dalert('XSS')%3E — the payload is shareable.",
+      "DevTools → Elements: an <img onerror> node is injected into the no-results message.",
+      "Tip: use a digit-free payload — with the digit-mangling bug also active, alert(1) would be mangled to alert(*) and silently fail.",
     ],
     rootCause:
-      "Article fields are rendered as raw HTML instead of text (dangerouslySetInnerHTML — the modern equivalent of the legacy app's eval() plus string concatenation). Anything in the data executes.",
-    fix: "Render untrusted data as plain text (default output encoding). Never use eval or raw-HTML injection with content data.",
+      "The no-results message echoes the query via raw HTML injection (dangerouslySetInnerHTML — the modern equivalent of the legacy app's eval() plus string concatenation) instead of output-encoding it.",
+    fix: "Render user-derived content as plain text (default output encoding). Never use eval or raw-HTML injection with input data.",
   },
   {
     id: "no-enter-submit",

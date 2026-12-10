@@ -56,7 +56,7 @@ Six bugs are planted, mirroring the original app's intentional defects:
 | `firefox-block` | client | Article loading and search silently do nothing in Firefox | Critical |
 | `digit-mangling` | client | Digits in keywords are replaced with `*` before the search request | Critical |
 | `title-only` | server | Search matches the title only, ignoring the summary | High |
-| `xss` | both | Article fields are rendered as raw HTML (stored XSS demo) | Critical |
+| `xss` | client | No-results message echoes the query as raw HTML (reflected XSS) | Critical |
 | `no-enter-submit` | client | Pressing Enter in the search box does not submit | Medium |
 | `fixed-width` | client | Container has a `min-width`, breaking small screens | High |
 
@@ -131,8 +131,10 @@ src/
   app's public `test.js`), so reading the source is a legitimate discovery
   path. Grade on observed behavior, repro quality, and root-cause
   articulation.
-- `title-only` and `xss` never ship to the client — they only affect API
-  responses.
+- `title-only` never ships to the client — it only affects API responses.
+  The `xss` flaw is deliberately quiet: nothing fires during normal use,
+  only when someone deliberately types an HTML payload into the search box
+  (the classic input-sanitization probe).
 - The original `data/users.json` (plaintext credentials for a commented-out
   Basic-auth experiment) was removed.
 

@@ -8,7 +8,6 @@ function search(keywords: string) {
   const flags = getBugFlags();
   return NextResponse.json({
     articles: searchArticles(keywords, {
-      includeXssPayload: flags.xss,
       titleOnly: flags["title-only"],
     }),
   });

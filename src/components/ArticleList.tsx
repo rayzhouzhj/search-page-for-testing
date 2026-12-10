@@ -8,54 +8,34 @@ import type { Article } from "@/lib/types";
 /**
  * The article list.
  *
- * Bug variant ("xss" flag on): article fields are rendered as raw HTML
- * via dangerouslySetInnerHTML — the modern equivalent of the legacy
- * implementation's eval() + string concatenation. Any markup planted in
- * the data executes, i.e. stored XSS.
+ * Bug variant ("xss" flag on): the no-results message echoes the search
+ * query back as raw HTML (dangerouslySetInnerHTML — the modern equivalent
+ * of the legacy implementation's eval() + string concatenation). HTML
+ * typed into the search box therefore executes — reflected XSS. Article
+ * fields are always rendered as escaped text; the flaw is in the echo.
  */
 
 export interface ArticleListProps {
   articles: Article[];
   /** The query that was actually sent (post-transformation). */
   sentQuery: string | null;
-  /** Planted bug: render fields as raw HTML. */
+  /** Planted bug: echo the query as raw HTML in the no-results message. */
   xss: boolean;
 }
 
-function ArticleRow({
-  article,
-  xss,
-  index,
-}: {
-  article: Article;
-  xss: boolean;
-  index: number;
-}) {
-  const titleClass = "pb-2 text-xl font-bold leading-[26px] text-zinc-900";
-  const summaryClass = "pb-2 text-sm leading-[21px] text-zinc-600";
-
+function ArticleRow({ article, index }: { article: Article; index: number }) {
   return (
     <li
       className="group flex animate-fade-up items-start gap-5 rounded-xl p-4 transition-colors duration-200 hover:bg-zinc-50 motion-reduce:animate-none"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >
       <div className="min-w-0 flex-1">
-        {xss ? (
-          <h2
-            className={titleClass}
-            dangerouslySetInnerHTML={{ __html: article.title }}
-          />
-        ) : (
-          <h2 className={titleClass}>{article.title}</h2>
-        )}
-        {xss ? (
-          <p
-            className={summaryClass}
-            dangerouslySetInnerHTML={{ __html: article.summary }}
-          />
-        ) : (
-          <p className={summaryClass}>{article.summary}</p>
-        )}
+        <h2 className="pb-2 text-xl font-bold leading-[26px] text-zinc-900">
+          {article.title}
+        </h2>
+        <p className="pb-2 text-sm leading-[21px] text-zinc-600">
+          {article.summary}
+        </p>
         <p className="text-sm leading-[21px] text-zinc-400">{article.updated}</p>
       </div>
       <img
@@ -89,7 +69,16 @@ export default function ArticleList({ articles, sentQuery, xss }: ArticleListPro
           <span className="flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
             <SearchIcon className="h-6 w-6" />
           </span>
-          <div>
+          {xss ? (
+            // Planted bug: the query is echoed as raw HTML, so markup
+            // typed into the search box executes here.
+            <p
+              className="text-lg font-semibold text-zinc-900"
+              dangerouslySetInnerHTML={{
+                __html: `No results for <span class="mx-0.5 rounded-md bg-zinc-100 px-1.5 py-0.5 text-zinc-700">“${sentQuery}”</span>`,
+              }}
+            />
+          ) : (
             <p className="text-lg font-semibold text-zinc-900">
               No results
               {sentQuery ? (
@@ -102,20 +91,15 @@ export default function ArticleList({ articles, sentQuery, xss }: ArticleListPro
                 </>
               ) : null}
             </p>
-            <p className="mt-1.5 text-sm text-zinc-500">
-              Try different keywords — check the spelling or use fewer words.
-            </p>
-          </div>
+          )}
+          <p className="text-sm text-zinc-500">
+            Try different keywords — check the spelling or use fewer words.
+          </p>
         </div>
       ) : (
         <ul className="divide-y divide-zinc-100">
           {articles.map((article, index) => (
-            <ArticleRow
-              key={article.title}
-              article={article}
-              xss={xss}
-              index={index}
-            />
+            <ArticleRow key={article.title} article={article} index={index} />
           ))}
         </ul>
       )}

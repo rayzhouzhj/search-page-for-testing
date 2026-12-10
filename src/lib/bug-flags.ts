@@ -21,7 +21,7 @@ export const BUG_IDS = [
   "digit-mangling",
   /** Server: search matches the title only, ignoring the summary. */
   "title-only",
-  /** Server+client: article fields rendered as raw HTML (stored XSS). */
+  /** Client: the no-results message echoes the query as raw HTML (reflected XSS). */
   "xss",
   /** Client: pressing Enter in the search box does not submit. */
   "no-enter-submit",
@@ -40,7 +40,10 @@ export const BUG_METADATA: Record<
   "firefox-block": { label: "Page broken on Firefox", layer: "client" },
   "digit-mangling": { label: "Digits replaced with asterisks", layer: "client" },
   "title-only": { label: "Summary excluded from search", layer: "server" },
-  xss: { label: "Raw HTML rendering (XSS)", layer: "both" },
+  xss: {
+    label: "Search query echoed as raw HTML",
+    layer: "client",
+  },
   "no-enter-submit": { label: "Enter key does not submit", layer: "client" },
   "fixed-width": { label: "Fixed-width layout", layer: "client" },
 };

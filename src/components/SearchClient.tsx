@@ -11,7 +11,7 @@ export interface SearchBugFlags {
   firefoxBlock: boolean;
   /** Planted bug: digits in keywords are replaced with '*' before sending. */
   digitMangling: boolean;
-  /** Planted bug: article fields are rendered as raw HTML (stored XSS). */
+  /** Planted bug: the no-results message echoes the query as raw HTML (reflected XSS). */
   xss: boolean;
   /** Planted bug: the search bar has no form, so Enter does not submit. */
   noEnterSubmit: boolean;

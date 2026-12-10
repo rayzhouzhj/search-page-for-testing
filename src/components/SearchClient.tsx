@@ -29,6 +29,41 @@ async function fetchJson<T>(input: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+function LoadingState() {
+  return (
+    <div role="status" aria-live="polite">
+      <ul className="space-y-2">
+        {[0, 1, 2, 3].map((row) => (
+          <li key={row} className="flex animate-pulse items-start gap-5 p-4">
+            <div className="flex-1 space-y-3">
+              <div className="h-5 w-3/4 rounded bg-zinc-200" />
+              <div className="h-4 w-full rounded bg-zinc-100" />
+              <div className="h-4 w-1/3 rounded bg-zinc-100" />
+            </div>
+            <div className="h-20 w-20 shrink-0 rounded-lg bg-zinc-200" />
+          </li>
+        ))}
+      </ul>
+      <p className="sr-only">Loading articles…</p>
+    </div>
+  );
+}
+
+function WarningIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.532 0 1 .367.99.83-.03.562-.288 2.552-.297 2.63A.5.5 0 0 1 8.2 9h-.4a.5.5 0 0 1-.494-.54c0-.08.26-2.07.29-2.63A1 1 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />
+    </svg>
+  );
+}
+
 export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
   const [keywords, setKeywords] = useState("");
   const [articles, setArticles] = useState<Article[]>([]);
@@ -113,7 +148,7 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
     void runSearch(keywords);
   }, [blocked, keywords, runSearch]);
 
-  const containerClass = `mx-auto w-full max-w-[720px] px-4 pt-[100px] ${
+  const containerClass = `mx-auto w-full max-w-[720px] px-4 pb-20 pt-[100px] ${
     flags.fixedWidth ? "min-w-[466px]" : ""
   }`;
 
@@ -126,20 +161,23 @@ export default function SearchClient({ flags }: { flags: SearchBugFlags }) {
         noEnterSubmit={flags.noEnterSubmit}
       />
 
-      {blocked === true ? null : blocked === null ? null : status === "loading" ? (
-        <p className="py-16 text-center text-neutral-500" aria-live="polite">
-          Loading articles…
-        </p>
+      {blocked === true || blocked === null ? null : status === "loading" ? (
+        <LoadingState />
       ) : status === "error" ? (
         <div
           role="alert"
-          className="border border-red-200 bg-red-50 p-4 text-sm text-red-700"
+          className="flex animate-fade-in flex-col gap-4 rounded-xl border border-red-200 bg-red-50 p-5 motion-reduce:animate-none"
         >
-          <p>Something went wrong loading articles.</p>
+          <div className="flex items-center gap-3">
+            <WarningIcon />
+            <p className="text-sm font-medium text-red-800">
+              Something went wrong loading articles.
+            </p>
+          </div>
           <button
             type="button"
             onClick={() => lastAction.current()}
-            className="mt-2 rounded border border-red-300 px-3 py-1 font-medium hover:bg-red-100"
+            className="self-start rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
           >
             Try again
           </button>

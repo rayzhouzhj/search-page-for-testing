@@ -2,6 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element */
 
+import { SearchIcon } from "@/components/SearchBar";
 import type { Article } from "@/lib/types";
 
 /**
@@ -21,12 +22,23 @@ export interface ArticleListProps {
   xss: boolean;
 }
 
-function ArticleRow({ article, xss }: { article: Article; xss: boolean }) {
-  const titleClass = "text-xl font-bold leading-[26px] pb-2";
-  const summaryClass = "text-sm leading-[18px] pb-2";
+function ArticleRow({
+  article,
+  xss,
+  index,
+}: {
+  article: Article;
+  xss: boolean;
+  index: number;
+}) {
+  const titleClass = "pb-2 text-xl font-bold leading-[26px] text-zinc-900";
+  const summaryClass = "pb-2 text-sm leading-[21px] text-zinc-600";
 
   return (
-    <li className="flex items-start gap-4 py-4">
+    <li
+      className="group flex animate-fade-up items-start gap-5 rounded-xl p-4 transition-colors duration-200 hover:bg-zinc-50 motion-reduce:animate-none"
+      style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
+    >
       <div className="min-w-0 flex-1">
         {xss ? (
           <h2
@@ -44,14 +56,14 @@ function ArticleRow({ article, xss }: { article: Article; xss: boolean }) {
         ) : (
           <p className={summaryClass}>{article.summary}</p>
         )}
-        <p className="text-sm leading-[21px] text-neutral-400">{article.updated}</p>
+        <p className="text-sm leading-[21px] text-zinc-400">{article.updated}</p>
       </div>
       <img
         src={article.image}
         alt={article.title}
         width={80}
         height={80}
-        className="h-20 w-20 shrink-0 object-cover"
+        className="h-20 w-20 shrink-0 rounded-lg object-cover ring-1 ring-black/5 transition-shadow duration-200 group-hover:shadow-md"
         onError={(event) => {
           event.currentTarget.src = "/images/article-placeholder.svg";
         }}
@@ -73,16 +85,37 @@ export default function ArticleList({ articles, sentQuery, xss }: ArticleListPro
       </p>
 
       {count === 0 ? (
-        <div className="py-16 text-center">
-          <p className="text-lg font-medium">
-            No results{sentQuery ? ` for “${sentQuery}”` : ""}
-          </p>
-          <p className="mt-1 text-sm text-neutral-500">Try different keywords.</p>
+        <div className="flex animate-fade-in flex-col items-center gap-4 py-20 text-center motion-reduce:animate-none">
+          <span className="flex h-16 w-16 items-center justify-center rounded-full bg-zinc-100 text-zinc-400">
+            <SearchIcon className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="text-lg font-semibold text-zinc-900">
+              No results
+              {sentQuery ? (
+                <>
+                  {" "}
+                  for{" "}
+                  <span className="mx-0.5 rounded-md bg-zinc-100 px-1.5 py-0.5 text-zinc-700">
+                    “{sentQuery}”
+                  </span>
+                </>
+              ) : null}
+            </p>
+            <p className="mt-1.5 text-sm text-zinc-500">
+              Try different keywords — check the spelling or use fewer words.
+            </p>
+          </div>
         </div>
       ) : (
-        <ul className="divide-y divide-neutral-200">
-          {articles.map((article) => (
-            <ArticleRow key={article.title} article={article} xss={xss} />
+        <ul className="divide-y divide-zinc-100">
+          {articles.map((article, index) => (
+            <ArticleRow
+              key={article.title}
+              article={article}
+              xss={xss}
+              index={index}
+            />
           ))}
         </ul>
       )}

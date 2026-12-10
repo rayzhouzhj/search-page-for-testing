@@ -46,9 +46,9 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
     symptom:
       "Any search containing digits returns no results even though matching articles are visible on the page. This is the Part 2 user-reported issue.",
     repro: [
-      "Search '2022' → 'No results for “****”'.",
+      "Search '2026' → 'No results for “****”'.",
       "DevTools → Network → the request payload is {\"keywords\":\"****\"} and the URL shows ?keywords=****.",
-      "Call the API directly (POST /api/search with {\"keywords\":\"2022\"}, or GET /api/search?keywords=2022) → all articles return. This isolates the defect to the client.",
+      "Call the API directly (POST /api/search with {\"keywords\":\"2026\"}, or GET /api/search?keywords=2026) → all articles return. This isolates the defect to the client.",
     ],
     rootCause:
       "The client transforms the keyword before sending it: every digit is replaced with '*' (keywords.replace(/[0-9]/g, '*')).",
@@ -79,7 +79,7 @@ export const ANSWER_KEY: AnswerKeyEntry[] = [
     symptom:
       "Markup planted in article data executes in the browser when rendered.",
     repro: [
-      "Open /search with this flag on → alert('XSS') fires on page load (payload planted in the 'how to watch the Beijing 2022 Games' article summary).",
+      "Open /search with this flag on → alert('XSS') fires on page load (payload planted in the 'how to watch the Milan-Cortina 2026 Games' article summary).",
       "Inspect the DOM: an <img src=\"x\" onerror=\"alert('XSS')\"> node was injected.",
     ],
     rootCause:
@@ -128,15 +128,15 @@ export const ACCEPTABLE_EXTRA_FINDINGS: string[] = [
 
 export const PM_SCRIPT = {
   opener:
-    "Hi, thanks for looking into this. A reader wrote in: 'When I search 2022 on your site I get no results, but your homepage is full of 2022 stories. Search works fine for other words though. I'm using Chrome on Windows.'",
+    "Hi, thanks for looking into this. A reader wrote in: 'When I search 2026 on your site I get no results, but your homepage is full of 2026 stories. Search works fine for other words though. I'm using Chrome on Windows.'",
   facts: [
-    { q: "Exact keywords?", a: "'2022'. Also 'Hong Kong 2022' fails. 'Wimbledon' works." },
+    { q: "Exact keywords?", a: "'2026'. Also 'Milan-Cortina 2026' fails. 'Wimbledon' works." },
     { q: "Which browser/OS?", a: "Chrome (latest) on Windows — but it happens in every browser they tried." },
     { q: "Since when?", a: "Started after the most recent release; before that search worked." },
     { q: "Does refreshing help?", a: "No, it fails every time." },
   ],
   expected:
-    "The candidate asks clarifying questions, reproduces with '2022', checks the network payload ({\"keywords\":\"****\"}), calls the API directly to isolate the defect to the client, articulates the root cause, and writes a report with severity, environment, expected vs actual, evidence, and a suggested fix.",
+    "The candidate asks clarifying questions, reproduces with '2026', checks the network payload ({\"keywords\":\"****\"}), calls the API directly to isolate the defect to the client, articulates the root cause, and writes a report with severity, environment, expected vs actual, evidence, and a suggested fix.",
 };
 
 export const RUBRIC: { area: string; lookFor: string }[] = [

@@ -14,7 +14,7 @@ const ALL_ARTICLES = articlesJson.articles as Article[];
 
 /** The article that carries the planted XSS payload when the xss flag is on. */
 const XSS_TARGET_INDEX = ALL_ARTICLES.findIndex((a) =>
-  a.title.includes("Beijing 2022 Games"),
+  a.title.includes("Milan-Cortina 2026 Games"),
 );
 const XSS_PAYLOAD = ` <img src="x" onerror="alert('XSS')" />`;
 

@@ -1,0 +1,16 @@
+/** A single article as stored in src/data/articles.json. */
+export interface Article {
+  /** Article headline. */
+  title: string;
+  /** Short standfirst shown under the title. */
+  summary: string;
+  /** Human-readable "last updated" stamp, e.g. "15 Jul 2022 - 7:15PM". */
+  updated: string;
+  /** Thumbnail URL (80x80). */
+  image: string;
+}
+
+/** Response shape of /api/articles and /api/search. */
+export interface ArticlesResponse {
+  articles: Article[];
+}

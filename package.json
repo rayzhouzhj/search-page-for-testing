@@ -1,16 +1,31 @@
 {
-  "name": "searchdemo",
-  "version": "0.0.0",
+  "name": "search-page-for-testing",
+  "version": "2.0.0",
   "private": true,
+  "description": "QA assessment: a deliberately buggy article search page with interviewer-togglable planted bugs and an answer key.",
+  "engines": {
+    "node": ">=18.18.0"
+  },
   "scripts": {
-    "start": "node ./bin/www"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint"
   },
   "dependencies": {
-    "cookie-parser": "^1.4.6",
-    "debug": "~2.6.9",
-    "express": "~4.16.1",
-    "http-errors": "~1.6.3",
-    "jade": "~1.11.0",
-    "morgan": "~1.9.1"
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.1",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "eslint": "^9.25.0",
+    "eslint-config-next": "^15.5.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.8.0"
   }
 }

@@ -1,0 +1,167 @@
+import type { BugId } from "@/lib/bug-flags";
+
+/**
+ * The interviewer's answer key: one entry per planted bug, plus the
+ * Part 2 roleplay script and grading rubric. Shown at /answer-key
+ * (protected by ADMIN_TOKEN — see .env.example).
+ */
+
+export interface AnswerKeyEntry {
+  id: BugId;
+  label: string;
+  severity: "Critical" | "High" | "Medium";
+  layer: "client" | "server" | "both";
+  requirement: string;
+  symptom: string;
+  repro: string[];
+  rootCause: string;
+  fix: string;
+}
+
+export const ANSWER_KEY: AnswerKeyEntry[] = [
+  {
+    id: "firefox-block",
+    label: "Page silently broken on Firefox",
+    severity: "Critical",
+    layer: "client",
+    requirement: "The search page will be widely used by users in different platforms",
+    symptom:
+      "In Firefox the article list never loads and clicking Search does nothing — with no error message.",
+    repro: [
+      "Open /search in Firefox (any recent version).",
+      "Expected: the article list loads. Actual: the page stays blank below the search bar.",
+      "Type a keyword and click the search icon. Actual: nothing happens.",
+      "DevTools → Network: no request is fired at all (silent failure).",
+    ],
+    rootCause:
+      "All data loading and search handling are gated behind a user-agent sniff that rejects Firefox. Any gate like this fails the 'all platforms' requirement, and the failure is silent.",
+    fix: "Remove the user-agent check and rely on standard, cross-browser APIs; add cross-browser coverage to the test plan.",
+  },
+  {
+    id: "digit-mangling",
+    label: "Digits in search keywords are replaced with asterisks",
+    severity: "Critical",
+    layer: "client",
+    requirement: "User should be able to search by article title or summary",
+    symptom:
+      "Any search containing digits returns no results even though matching articles are visible on the page. This is the Part 2 user-reported issue.",
+    repro: [
+      "Search '2022' → 'No results for “****”'.",
+      "DevTools → Network → the request payload is {\"keywords\":\"****\"} and the URL shows ?keywords=****.",
+      "Call the API directly (POST /api/search with {\"keywords\":\"2022\"}, or GET /api/search?keywords=2022) → all articles return. This isolates the defect to the client.",
+    ],
+    rootCause:
+      "The client transforms the keyword before sending it: every digit is replaced with '*' (keywords.replace(/[0-9]/g, '*')).",
+    fix: "Send the raw keyword. Sanitising input is reasonable, but destroying meaningful characters is not — and any transformation must be visible to the user.",
+  },
+  {
+    id: "title-only",
+    label: "Summary is excluded from search",
+    severity: "High",
+    layer: "server",
+    requirement: "User should be able to search by article title or summary",
+    symptom: "Keywords that appear only in article summaries return no results.",
+    repro: [
+      "Search 'ranking points' — the phrase appears in the Serena Williams summary but not in any title → no results.",
+      "Search 'Wimbledon' — appears in a title → 1 result.",
+      "GET /api/search?keywords=ranking%20points confirms the server-side behavior.",
+    ],
+    rootCause:
+      "The server-side filter matches article.title only; the summary is never searched.",
+    fix: "Match against title and summary (case-insensitive).",
+  },
+  {
+    id: "xss",
+    label: "Raw HTML rendering — stored XSS",
+    severity: "Critical",
+    layer: "both",
+    requirement: "Security / data integrity",
+    symptom:
+      "Markup planted in article data executes in the browser when rendered.",
+    repro: [
+      "Open /search with this flag on → alert('XSS') fires on page load (payload planted in the 'how to watch the Beijing 2022 Games' article summary).",
+      "Inspect the DOM: an <img src=\"x\" onerror=\"alert('XSS')\"> node was injected.",
+    ],
+    rootCause:
+      "Article fields are rendered as raw HTML instead of text (dangerouslySetInnerHTML — the modern equivalent of the legacy app's eval() plus string concatenation). Anything in the data executes.",
+    fix: "Render untrusted data as plain text (default output encoding). Never use eval or raw-HTML injection with content data.",
+  },
+  {
+    id: "no-enter-submit",
+    label: "Enter key does not submit the search",
+    severity: "Medium",
+    layer: "client",
+    requirement: "Usability across platforms",
+    symptom: "Pressing Enter in the search box does nothing; only the icon button works.",
+    repro: [
+      "Type a keyword and press Enter → nothing happens.",
+      "Click the magnifier icon → search runs.",
+    ],
+    rootCause:
+      "The input is not inside a <form>, so there is no implicit submission; only the button's click handler is wired.",
+    fix: "Wrap the input in a form with an onSubmit handler (which also improves keyboard and screen-reader behavior).",
+  },
+  {
+    id: "fixed-width",
+    label: "Fixed-width layout breaks small screens",
+    severity: "High",
+    layer: "client",
+    requirement: "The search page will be widely used by users in different platforms",
+    symptom:
+      "On screens narrower than ~466px the page scrolls horizontally and content is cut off.",
+    repro: [
+      "DevTools → responsive mode at 375px (iPhone SE/8) width.",
+      "Expected: the layout adapts. Actual: horizontal scrolling; right edge cut off.",
+    ],
+    rootCause:
+      "The page container has a fixed min-width (466px in the legacy CSS), so it cannot shrink on phones.",
+    fix: "Use a fluid, responsive container (max-width + relative units) with no min-width.",
+  },
+];
+
+export const ACCEPTABLE_EXTRA_FINDINGS: string[] = [
+  "The URL is updated with the mangled query (?keywords=****), so sharing links propagates the digit bug.",
+  "Thumbnails load from a third-party CDN; a failing image is a valid observation about external dependencies (a local placeholder fallback now covers it).",
+  "Substring matching without relevance ranking — common words flood the results (product feedback, not a bug).",
+  "No debounce on rapid consecutive searches (minor).",
+];
+
+export const PM_SCRIPT = {
+  opener:
+    "Hi, thanks for looking into this. A reader wrote in: 'When I search 2022 on your site I get no results, but your homepage is full of 2022 stories. Search works fine for other words though. I'm using Chrome on Windows.'",
+  facts: [
+    { q: "Exact keywords?", a: "'2022'. Also 'Hong Kong 2022' fails. 'Wimbledon' works." },
+    { q: "Which browser/OS?", a: "Chrome (latest) on Windows — but it happens in every browser they tried." },
+    { q: "Since when?", a: "Started after the most recent release; before that search worked." },
+    { q: "Does refreshing help?", a: "No, it fails every time." },
+  ],
+  expected:
+    "The candidate asks clarifying questions, reproduces with '2022', checks the network payload ({\"keywords\":\"****\"}), calls the API directly to isolate the defect to the client, articulates the root cause, and writes a report with severity, environment, expected vs actual, evidence, and a suggested fix.",
+};
+
+export const RUBRIC: { area: string; lookFor: string }[] = [
+  {
+    area: "Clarifying questions (Part 2)",
+    lookFor:
+      "Asks for exact keywords, browser/OS, frequency, regression window, whether other users are affected.",
+  },
+  {
+    area: "Bug report quality",
+    lookFor:
+      "Clear title, environment, minimal repro steps, expected vs actual, severity/priority, evidence, suggested fix.",
+  },
+  {
+    area: "Troubleshooting",
+    lookFor:
+      "Methodical isolation: network inspection, calling the API directly, comparing browsers — pinpoints client vs server root cause.",
+  },
+  {
+    area: "UI/UX feedback",
+    lookFor:
+      "Responsive behavior, keyboard/screen-reader support, loading/empty/error states, design fidelity.",
+  },
+  {
+    area: "Communication",
+    lookFor: "Prioritized summary of findings, clear articulation of impact.",
+  },
+];
